@@ -2193,8 +2193,11 @@ details.how[open] summary::before{content:"\2013  "}
     releaseJoy();
     try { const sel = window.getSelection(); if (sel) sel.removeAllRanges(); } catch (e) { /* ignore */ }
     ['menu', 'results', 'pauseMenu', 'boardSheet', 'shareSheet', 'calSheet', 'achSheet'].forEach((id) => $(id).classList.add('hidden'));
+    // clear pop-ups left from the last race: once hidden and shown again, browsers replay their animations
+    bigEl.className = 'big'; bigEl.textContent = '';
     hud.classList.remove('hidden'); joyEl.classList.remove('hidden');
     state = 'countdown'; cd = 3; lastCount = 4;
+    showBanner(0);   // level 1's name shows during its countdown, like every other level
     updateHUD();
   }
   function toMenu() {
@@ -2407,7 +2410,7 @@ details.how[open] summary::before{content:"\2013  "}
         const n = Math.ceil(cd);
         if (n !== lastCount && n > 0) { lastCount = n; showBig(String(n)); sfx.beep(); }
         // no "Go!" text when the countdown ends: it covered the first layer (the go sound still plays)
-        if (cd <= 0) { state = 'falling'; if (P.lvl === 0) { raceTime = 0; showBanner(0); } sfx.go(); }
+        if (cd <= 0) { state = 'falling'; if (P.lvl === 0) raceTime = 0; sfx.go(); }
         break;
       }
       case 'falling': raceTime += dt; stepPlayer(dt, L); break;
