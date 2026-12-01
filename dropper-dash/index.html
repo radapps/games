@@ -1219,7 +1219,7 @@ details.how[open] summary::before{content:"\2013  "}
     M: { name: 'Medium',      d: [1.8, 2, 2, 2.2, 2.4] },
     P: { name: 'Progressive', d: [0, 1, 2, 3, 4] },
     H: { name: 'Hard',        d: [3, 3.3, 3.6, 4, 4] },
-    // Earned only: maps 2.5x longer, faster and darker
+    // Earned only: maps 2.5x longer and faster
     L: { name: 'Ludicrous',   d: [4.4, 4.6, 4.8, 5, 5], mult: 2.5 }
   };
   const BLINK = 1.6, BLINK_WARN = 0.45;   // Ludicrous layers switch every 1.6 s, flashing a warning first
@@ -1388,6 +1388,19 @@ details.how[open] summary::before{content:"\2013  "}
     const r = mulberry32(hashStr('defaults:' + w.code));
     const names = shuffle(BOT_NAMES.slice(), r);
     const out = [];
+    if (w.diff === 'L') {
+      // Ludicrous: 1st takes 2 to 3 minutes with 11-14 crashes, and the board stretches to just under
+      // 10 minutes for 10th. Spots are spaced evenly on a ratio scale, each roughly 15-20% slower than the one above.
+      const t1 = 125 + r() * 50, t10 = 588 + r() * 11;
+      let crashes = 11 + ((r() * 4) | 0), prev = 0;
+      for (let i = 0; i < 10; i++) {
+        let t = i === 0 ? t1 : i === 9 ? t10 : t1 * Math.pow(t10 / t1, i / 9) * (0.96 + r() * 0.08);
+        if (i > 0) { t = Math.max(t, prev + 8); crashes += Math.max(1, Math.round((t - prev) / (8 + r() * 5))); }
+        prev = t;
+        out.push({ name: names[i], time: Math.round(t * 100) / 100, crashes: crashes, pid: 'ghost' + i, mine: false });
+      }
+      return (defaultCache[w.code] = out);
+    }
     let crashes = 3 + (r() < 0.4 ? 1 : 0);
     const m = w.mult || 1;   // longer maps make each crash cost more
     let time = w.perfect + crashes * (RESPAWN_DELAY + (1.4 + r() * 1.6) * m) + 0.8 + r() * 2.2;
@@ -1434,7 +1447,7 @@ details.how[open] summary::before{content:"\2013  "}
     const th = L.theme;
     scene.fog.color.setHex(th.fog);
     scene.background.setHex(th.fog);
-    scene.fog.near = L.ludi ? 3 : 5; scene.fog.far = L.ludi ? 30 : 54;   // Ludicrous: less to see ahead
+    scene.fog.near = 5; scene.fog.far = 54;
 
     // walls: four big planes with a tiled block texture
     const top = L.depth + 24, bottom = -4, h = top - bottom, cy = (top + bottom) / 2;
@@ -1788,7 +1801,7 @@ details.how[open] summary::before{content:"\2013  "}
       setHint(DIFFS[f.from].name + ' isn’t unlocked for ' + (world.daily.isToday ? 'today' : 'that day') + ' yet, so you’re on ' + DIFFS[f.to].name + '.');
       return;
     }
-    if (world && world.hidden) { setHint('Ludicrous: maps 2.5× longer, faster and darker. This seed stays secret.', true); return; }
+    if (world && world.hidden) { setHint('Ludicrous: maps 2.5× longer and faster. This seed stays secret.', true); return; }
     setHint(mode === 'custom' ? 'Type or paste a seed to load a friend’s world.' : dailyPick ? 'You’re racing a past daily world. Tap the calendar to switch days.' : '');
   }
   function setDiff(d) { diff = d; store.set('dd.diff', d); }
@@ -2393,7 +2406,8 @@ details.how[open] summary::before{content:"\2013  "}
         cd -= dt;
         const n = Math.ceil(cd);
         if (n !== lastCount && n > 0) { lastCount = n; showBig(String(n)); sfx.beep(); }
-        if (cd <= 0) { state = 'falling'; if (P.lvl === 0) { raceTime = 0; showBanner(0); } showBig('Go!', 'gold'); sfx.go(); }
+        // no "Go!" text when the countdown ends: it covered the first layer (the go sound still plays)
+        if (cd <= 0) { state = 'falling'; if (P.lvl === 0) { raceTime = 0; showBanner(0); } sfx.go(); }
         break;
       }
       case 'falling': raceTime += dt; stepPlayer(dt, L); break;
